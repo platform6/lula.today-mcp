@@ -12,7 +12,8 @@ Run `npm run check` (Biome, TypeScript, Vitest in the Workers runtime) before ca
   from the rest of `src/`. Every rule there is unit tested.
 - `src/data/database.types.ts` is generated (`npm run gen:types`); never edit it by hand. The lula
   repo owns the schema.
-- `worker-configuration.d.ts` is generated (`npm run cf-typegen`) after changing `wrangler.jsonc`.
+- `worker-configuration.d.ts` is generated (`npm run cf-typegen`) after changing `wrangler.jsonc`
+  or updating wrangler. On Dependabot PRs, the `dependabot-worker-types` workflow does it.
 - One file per tool in `src/mcp/tools/`, with zod input and output schemas.
 - No service keys, ever: the server acts with the signed-in user's session (DESIGN.md 5).
 - Never log card text, passwords, tokens or file contents (DESIGN.md 8d).

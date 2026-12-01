@@ -1,0 +1,79 @@
+# Dependabot bumps wrangler and the Workers runtime but cannot run `wrangler types`, so CI's
+# "Worker types are up to date" step fails on those PRs. This regenerates
+# worker-configuration.d.ts on Dependabot PRs and commits it to the PR branch.
+name: Dependabot worker types
+
+on:
+  pull_request:
+    paths: [package-lock.json]
+
+permissions: {}
+
+concurrency:
+  group: dependabot-worker-types-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs the updated packages (npm ci, wrangler), so it gets a read-only token and keeps no
+  # credentials. Only the generated file leaves this job.
+  generate:
+    name: Regenerate worker types
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx wrangler types
+      - id: diff
+        run: |
+          if git diff --quiet worker-configuration.d.ts; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: worker-types
+          path: worker-configuration.d.ts
+          retention-days: 1
+
+  # Has write access but runs no package code: it only commits the file from the job above.
+  commit:
+    name: Commit worker types
+    needs: generate
+    if: needs.generate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: worker-types
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Regenerate worker types" worker-configuration.d.ts
+          git push
+      # Pushes made with GITHUB_TOKEN do not start new workflow runs, so start CI on the new commit.
+      - name: Run CI on the new commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: gh workflow run ci.yml --ref "$HEAD_REF"
