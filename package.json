@@ -21,14 +21,14 @@
     "gen:types": "supabase gen types typescript --remote=hobsxhmxjxyhzyoyoufj --schema public > src/data/database.types.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "agents": "^0.34.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
     "@cloudflare/vitest-plugin": "^1.10.0",
-    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/client": "^2.5.0",
     "supabase": "^3.4.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
